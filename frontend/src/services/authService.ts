@@ -21,6 +21,21 @@ export interface RegisterRequest {
     password: string
 }
 
+export const getCurrentUser = (): AuthResponse | null => {
+    const storedUser = localStorage.getItem('user')
+
+    if (!storedUser) {
+        return null
+    }
+
+    try {
+        return JSON.parse(storedUser) as AuthResponse
+    } catch {
+        localStorage.removeItem('user')
+        return null
+    }
+}
+
 export const loginUser = async (
     credentials: LoginRequest,
 ): Promise<AuthResponse> => {

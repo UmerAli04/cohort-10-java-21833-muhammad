@@ -8,7 +8,7 @@ import {
     LogOut,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { logoutUser } from '../services/authService'
+import { logoutUser, getCurrentUser } from '../services/authService'
 
 interface HeaderProps {
     search: string
@@ -26,6 +26,14 @@ function Header({
     setIsDarkMode,
 }: HeaderProps) {
     const location = useLocation()
+    const user = getCurrentUser()
+    const initials = user?.fullName
+        ?.trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('') || 'GU'
     const navigate = useNavigate()
 
     const handleLogout = () => {
@@ -45,6 +53,7 @@ function Header({
             <div className="flex items-center gap-3">
                 <button
                     onClick={() => setMobileMenu(true)}
+                    aria-label="Open navigation"
                     className="text-slate-500 md:hidden"
                 >
                     <Menu size={22} />
@@ -94,7 +103,7 @@ function Header({
                 </button>
 
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700 md:hidden">
-                    UA
+                    {initials}
                 </div>
                 <button
                     onClick={handleLogout}

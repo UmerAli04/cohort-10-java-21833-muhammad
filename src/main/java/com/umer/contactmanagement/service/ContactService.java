@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ContactService {
@@ -108,6 +110,7 @@ public class ContactService {
             Long contactId,
             Long userId,
             UpdateContactRequest request) {
+
         Contact contact = findContact(contactId, userId);
 
         contact.setFirstName(request.getFirstName().trim());
@@ -116,11 +119,8 @@ public class ContactService {
 
         Contact updatedContact = contactRepository.save(contact);
 
-        emailRepository.deleteAllByContact_Id(contactId);
-        phoneRepository.deleteAllByContact_Id(contactId);
-
-        saveEmails(updatedContact, request.getEmails());
-        savePhones(updatedContact, request.getPhones());
+        updateEmails(updatedContact, request.getEmails());
+        updatePhones(updatedContact, request.getPhones());
 
         return mapToResponse(updatedContact);
     }
@@ -161,6 +161,94 @@ public class ContactService {
         }
     }
 
+    private void updateEmails(
+            Contact contact,
+            List<ContactEmailRequest> requests) {
+
+        if (requests == null) {
+            return;
+        }
+
+        List<ContactEmail> existingEmails = emailRepository.findAllByContact_Id(contact.getId());
+
+        List<ContactEmail> toDelete = new ArrayList<>();
+
+        for (ContactEmail existing : existingEmails) {
+            boolean found = requests.stream()
+                    .anyMatch(request -> existing.getId().equals(request.getId()));
+
+            if (!found) {
+                toDelete.add(existing);
+            }
+        }
+
+        emailRepository.deleteAll(toDelete);
+
+        for (ContactEmailRequest request : requests) {
+            ContactEmail email;
+
+            if (request.getId() == null) {
+                email = new ContactEmail();
+                email.setContact(contact);
+            } else {
+                email = existingEmails.stream()
+                        .filter(existing -> existing.getId().equals(request.getId()))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Invalid email ID for this contact."));
+            }
+
+            email.setLabel(request.getLabel().trim());
+            email.setEmailAddress(request.getEmailAddress().trim());
+
+            emailRepository.save(email);
+        }
+    }
+
+    private void updatePhones(
+            Contact contact,
+            List<ContactPhoneRequest> requests) {
+
+        if (requests == null) {
+            return;
+        }
+
+        List<ContactPhone> existingPhones = phoneRepository.findAllByContact_Id(contact.getId());
+
+        List<ContactPhone> toDelete = new ArrayList<>();
+
+        for (ContactPhone existing : existingPhones) {
+            boolean found = requests.stream()
+                    .anyMatch(request -> existing.getId().equals(request.getId()));
+
+            if (!found) {
+                toDelete.add(existing);
+            }
+        }
+
+        phoneRepository.deleteAll(toDelete);
+
+        for (ContactPhoneRequest request : requests) {
+            ContactPhone phone;
+
+            if (request.getId() == null) {
+                phone = new ContactPhone();
+                phone.setContact(contact);
+            } else {
+                phone = existingPhones.stream()
+                        .filter(existing -> existing.getId().equals(request.getId()))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Invalid phone ID for this contact."));
+            }
+
+            phone.setLabel(request.getLabel().trim());
+            phone.setPhoneNumber(request.getPhoneNumber().trim());
+
+            phoneRepository.save(phone);
+        }
+    }
+
     private void savePhones(
             Contact contact,
             List<ContactPhoneRequest> phones) {
@@ -181,6 +269,18 @@ public class ContactService {
 
     private ContactResponse mapToResponse(Contact contact) {
 
+        List<ContactEmail> emails = emailRepository.findAllByContact_Id(contact.getId());
+
+        List<ContactPhone> phones = phoneRepository.findAllByContact_Id(contact.getId());
+
+        return mapToResponse(contact, emails, phones);
+    }
+
+    private ContactResponse mapToResponse(
+            Contact contact,
+            List<ContactEmail> contactEmails,
+            List<ContactPhone> contactPhones) {
+
         ContactResponse response = new ContactResponse();
 
         response.setId(contact.getId());
@@ -190,25 +290,19 @@ public class ContactService {
         response.setCreatedAt(contact.getCreatedAt());
         response.setUpdatedAt(contact.getUpdatedAt());
 
-        List<ContactEmailResponse> emails = new ArrayList<>();
+        List<ContactEmailResponse> emails = contactEmails.stream()
+                .map(email -> new ContactEmailResponse(
+                        email.getId(),
+                        email.getLabel(),
+                        email.getEmailAddress()))
+                .toList();
 
-        for (ContactEmail email : emailRepository.findAllByContact_Id(contact.getId())) {
-
-            emails.add(new ContactEmailResponse(
-                    email.getId(),
-                    email.getLabel(),
-                    email.getEmailAddress()));
-        }
-
-        List<ContactPhoneResponse> phones = new ArrayList<>();
-
-        for (ContactPhone phone : phoneRepository.findAllByContact_Id(contact.getId())) {
-
-            phones.add(new ContactPhoneResponse(
-                    phone.getId(),
-                    phone.getLabel(),
-                    phone.getPhoneNumber()));
-        }
+        List<ContactPhoneResponse> phones = contactPhones.stream()
+                .map(phone -> new ContactPhoneResponse(
+                        phone.getId(),
+                        phone.getLabel(),
+                        phone.getPhoneNumber()))
+                .toList();
 
         response.setEmails(emails);
         response.setPhones(phones);
@@ -218,9 +312,38 @@ public class ContactService {
 
     private ContactPageResponse mapToPageResponse(Page<Contact> page) {
 
-        List<ContactResponse> contacts = page.getContent()
-                .stream()
-                .map(this::mapToResponse)
+        List<Contact> contactList = page.getContent();
+
+        List<Long> contactIds = contactList.stream()
+                .map(Contact::getId)
+                .toList();
+
+        Map<Long, List<ContactEmail>> emailsByContact = Map.of();
+        Map<Long, List<ContactPhone>> phonesByContact = Map.of();
+
+        if (!contactIds.isEmpty()) {
+
+            emailsByContact = emailRepository
+                    .findAllByContact_IdIn(contactIds)
+                    .stream()
+                    .collect(Collectors.groupingBy(
+                            email -> email.getContact().getId()));
+
+            phonesByContact = phoneRepository
+                    .findAllByContact_IdIn(contactIds)
+                    .stream()
+                    .collect(Collectors.groupingBy(
+                            phone -> phone.getContact().getId()));
+        }
+
+        final Map<Long, List<ContactEmail>> finalEmails = emailsByContact;
+        final Map<Long, List<ContactPhone>> finalPhones = phonesByContact;
+
+        List<ContactResponse> contacts = contactList.stream()
+                .map(contact -> mapToResponse(
+                        contact,
+                        finalEmails.getOrDefault(contact.getId(), List.of()),
+                        finalPhones.getOrDefault(contact.getId(), List.of())))
                 .toList();
 
         ContactPageResponse response = new ContactPageResponse();

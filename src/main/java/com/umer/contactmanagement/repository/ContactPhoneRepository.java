@@ -10,5 +10,7 @@ public interface ContactPhoneRepository
 
     List<ContactPhone> findAllByContact_Id(Long contactId);
 
+    List<ContactPhone> findAllByContact_IdIn(List<Long> contactIds);
+
     void deleteAllByContact_Id(Long contactId);
 }

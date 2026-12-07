@@ -29,6 +29,9 @@ interface RecentContactsProps {
     filteredContacts: Contact[]
     totalContacts: number
     onContactDeleted: () => void
+    currentPage: number
+    totalPages: number
+    onPageChange: (page: number) => void
 }
 
 function RecentContacts({
@@ -37,6 +40,9 @@ function RecentContacts({
     filteredContacts,
     totalContacts,
     onContactDeleted,
+    currentPage,
+    totalPages,
+    onPageChange,
 }: RecentContactsProps) {
     const navigate = useNavigate()
     const handleDelete = async (id: number) => {
@@ -193,16 +199,23 @@ function RecentContacts({
                 </p>
 
                 <div className="flex items-center gap-2">
-                    <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50">
+                    <button
+                        onClick={() => onPageChange(currentPage - 1)}
+                        disabled={currentPage === 0}
+                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
                         Previous
                     </button>
-                    <button className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">
-                        1
-                    </button>
-                    <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50">
-                        2
-                    </button>
-                    <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50">
+
+                    <span className="text-xs font-semibold text-slate-600">
+                        Page {totalPages === 0 ? 0 : currentPage + 1} of {totalPages}
+                    </span>
+
+                    <button
+                        onClick={() => onPageChange(currentPage + 1)}
+                        disabled={currentPage >= totalPages - 1}
+                        className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
                         Next
                     </button>
                 </div>

@@ -1,6 +1,7 @@
 package com.umer.contactmanagement.repository;
 
 import com.umer.contactmanagement.entity.Contact;
+import com.umer.contactmanagement.entity.ContactEmail;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,10 +24,17 @@ public interface ContactRepository extends JpaRepository<Contact, Long> {
                 LOWER(c.firstName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                 OR LOWER(c.lastName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                 OR LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR EXISTS (
+                    SELECT e.id FROM ContactEmail e
+                    WHERE e.contact = c
+                    AND LOWER(e.emailAddress)
+                        LIKE LOWER(CONCAT('%', :keyword, '%'))
+                )
             )
             """)
     Page<Contact> searchByUserId(
             @Param("userId") Long userId,
             @Param("keyword") String keyword,
             Pageable pageable);
+
 }

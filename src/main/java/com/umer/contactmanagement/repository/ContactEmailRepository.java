@@ -10,5 +10,7 @@ public interface ContactEmailRepository
 
     List<ContactEmail> findAllByContact_Id(Long contactId);
 
+    List<ContactEmail> findAllByContact_IdIn(List<Long> contactIds);
+
     void deleteAllByContact_Id(Long contactId);
 }

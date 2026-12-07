@@ -2,11 +2,13 @@
 import api from './api'
 
 export interface ContactEmail {
+    id?: number
     label: string
     emailAddress: string
 }
 
 export interface ContactPhone {
+    id?: number
     label: string
     phoneNumber: string
 }
@@ -50,9 +52,13 @@ export const deleteContact = async (id: number) => {
     await api.delete(`/contacts/${id}`)
 }
 
-export const searchContacts = async (keyword: string) => {
+export const searchContacts = async (
+    keyword: string,
+    page = 0,
+    size = 10
+) => {
     const response = await api.get('/contacts/search', {
-        params: { keyword },
+        params: { keyword, page, size },
     })
     return response.data
 }

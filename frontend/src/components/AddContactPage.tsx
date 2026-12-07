@@ -22,6 +22,21 @@ function AddContactPage({ onContactCreated }: AddContactPageProps) {
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [errorMessage, setErrorMessage] = useState('')
 
+    type FormFieldName = keyof typeof formData
+
+    const fields: {
+        label: string
+        name: FormFieldName
+        placeholder: string
+        type?: string
+    }[] = [
+            { label: 'First Name', name: 'firstName', placeholder: 'Enter first name' },
+            { label: 'Last Name', name: 'lastName', placeholder: 'Enter last name' },
+            { label: 'Email Address', name: 'email', placeholder: 'Enter email address', type: 'email' },
+            { label: 'Phone Number', name: 'phone', placeholder: 'Enter phone number' },
+            { label: 'Job Title', name: 'jobTitle', placeholder: 'Enter job title' },
+        ]
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target
 
@@ -98,13 +113,8 @@ function AddContactPage({ onContactCreated }: AddContactPageProps) {
                 className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8"
             >
                 <div className="grid gap-5 sm:grid-cols-2">
-                    {[
-                        { label: 'First Name', name: 'firstName', placeholder: 'Enter first name' },
-                        { label: 'Last Name', name: 'lastName', placeholder: 'Enter last name' },
-                        { label: 'Email Address', name: 'email', placeholder: 'Enter email address', type: 'email' },
-                        { label: 'Phone Number', name: 'phone', placeholder: 'Enter phone number' },
-                        { label: 'Job Title', name: 'jobTitle', placeholder: 'Enter job title' },
-                    ].map((field) => (
+
+                    {fields.map((field) => (
                         <div key={field.name}>
                             <label
                                 htmlFor={field.name}
@@ -117,7 +127,7 @@ function AddContactPage({ onContactCreated }: AddContactPageProps) {
                                 id={field.name}
                                 name={field.name}
                                 type={field.type || 'text'}
-                                value={formData[field.name as keyof typeof formData]}
+                                value={formData[field.name]}
                                 onChange={handleChange}
                                 placeholder={field.placeholder}
                                 required={field.name !== 'jobTitle'}

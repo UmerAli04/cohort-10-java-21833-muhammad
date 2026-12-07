@@ -1,10 +1,12 @@
 
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
     getContactById,
     updateContact,
+    type ContactEmail,
+    type ContactPhone,
 } from '../services/contactService'
 
 interface EditContactPageProps {
@@ -15,14 +17,8 @@ interface ContactDetails {
     firstName: string
     lastName: string
     title: string | null
-    emails: {
-        label: string
-        emailAddress: string
-    }[]
-    phones: {
-        label: string
-        phoneNumber: string
-    }[]
+    emails: ContactEmail[]
+    phones: ContactPhone[]
 }
 
 function EditContactPage({ onContactUpdated }: EditContactPageProps) {
@@ -32,14 +28,24 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
-        email: '',
-        phone: '',
         jobTitle: '',
     })
+
+    const [emails, setEmails] = useState<ContactEmail[]>([])
+    const [phones, setPhones] = useState<ContactPhone[]>([])
 
     const [isLoading, setIsLoading] = useState(true)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [errorMessage, setErrorMessage] = useState('')
+
+    const fields: {
+        label: string
+        name: keyof typeof formData
+    }[] = [
+            { label: 'First Name', name: 'firstName' },
+            { label: 'Last Name', name: 'lastName' },
+            { label: 'Job Title', name: 'jobTitle' },
+        ]
 
     useEffect(() => {
         const fetchContact = async () => {
@@ -53,16 +59,17 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                 setFormData({
                     firstName: contact.firstName || '',
                     lastName: contact.lastName || '',
-                    email: contact.emails?.[0]?.emailAddress || '',
-                    phone: contact.phones?.[0]?.phoneNumber || '',
                     jobTitle: contact.title || '',
                 })
-            } catch (error: any) {
+
+                setEmails(contact.emails || [])
+                setPhones(contact.phones || [])
+            } catch (error: unknown) {
                 console.error('Failed to load contact:', error)
                 setErrorMessage(
-                    error.response?.data?.message ||
-                    error.message ||
-                    'Unable to load contact.'
+                    error instanceof Error
+                        ? error.message
+                        : 'Unable to load contact.'
                 )
             } finally {
                 setIsLoading(false)
@@ -81,6 +88,30 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
         }))
     }
 
+    const handleEmailChange = (
+        index: number,
+        field: keyof ContactEmail,
+        value: string
+    ) => {
+        setEmails((prev) =>
+            prev.map((email, i) =>
+                i === index ? { ...email, [field]: value } : email
+            )
+        )
+    }
+
+    const handlePhoneChange = (
+        index: number,
+        field: keyof ContactPhone,
+        value: string
+    ) => {
+        setPhones((prev) =>
+            prev.map((phone, i) =>
+                i === index ? { ...phone, [field]: value } : phone
+            )
+        )
+    }
+
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         if (!id) return
@@ -93,28 +124,33 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                 firstName: formData.firstName.trim(),
                 lastName: formData.lastName.trim(),
                 title: formData.jobTitle.trim(),
-                emails: [
-                    {
-                        label: 'Work',
-                        emailAddress: formData.email.trim(),
-                    },
-                ],
-                phones: [
-                    {
-                        label: 'Mobile',
-                        phoneNumber: formData.phone.trim(),
-                    },
-                ],
+                emails: emails
+                    .filter((email) =>
+                        email.label.trim() && email.emailAddress.trim()
+                    )
+                    .map((email) => ({
+                        ...email,
+                        label: email.label.trim(),
+                        emailAddress: email.emailAddress.trim(),
+                    })),
+                phones: phones
+                    .filter((phone) =>
+                        phone.label.trim() && phone.phoneNumber.trim()
+                    )
+                    .map((phone) => ({
+                        ...phone,
+                        label: phone.label.trim(),
+                        phoneNumber: phone.phoneNumber.trim(),
+                    })),
             })
 
             onContactUpdated()
             alert('Contact updated successfully!')
             navigate('/contacts')
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Contact update failed:', error)
             setErrorMessage(
-                error.response?.data?.message ||
-                'Unable to update contact. Please try again.'
+                'Unable to update contact. Please check your details and try again.'
             )
         } finally {
             setIsSubmitting(false)
@@ -170,13 +206,7 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                 className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8"
             >
                 <div className="grid gap-5 sm:grid-cols-2">
-                    {[
-                        { label: 'First Name', name: 'firstName', placeholder: 'Enter first name' },
-                        { label: 'Last Name', name: 'lastName', placeholder: 'Enter last name' },
-                        { label: 'Email Address', name: 'email', placeholder: 'Enter email address', type: 'email' },
-                        { label: 'Phone Number', name: 'phone', placeholder: 'Enter phone number' },
-                        { label: 'Job Title', name: 'jobTitle', placeholder: 'Enter job title' },
-                    ].map((field) => (
+                    {fields.map((field) => (
                         <div key={field.name}>
                             <label
                                 htmlFor={field.name}
@@ -184,17 +214,127 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                             >
                                 {field.label}
                             </label>
-
                             <input
                                 id={field.name}
                                 name={field.name}
-                                type={field.type || 'text'}
-                                value={formData[field.name as keyof typeof formData]}
+                                value={formData[field.name]}
                                 onChange={handleChange}
-                                placeholder={field.placeholder}
                                 required={field.name !== 'jobTitle'}
-                                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                             />
+                        </div>
+                    ))}
+                </div>
+
+                <div className="mt-8 border-t border-slate-100 pt-6">
+                    <div className="mb-4 flex items-center justify-between">
+                        <h3 className="text-base font-bold text-slate-900">
+                            Email Addresses
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={() => setEmails((prev) => [
+                                ...prev,
+                                { label: 'Work', emailAddress: '' },
+                            ])}
+                            className="flex items-center gap-1 text-sm font-semibold text-blue-600"
+                        >
+                            <Plus size={16} /> Add Email
+                        </button>
+                    </div>
+
+                    {emails.map((email, index) => (
+                        <div
+                            key={email.id ?? `new-email-${index}`}
+                            className="mb-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto]"
+                        >
+                            <input
+                                aria-label={`Email ${index + 1} label`}
+                                value={email.label}
+                                onChange={(e) =>
+                                    handleEmailChange(index, 'label', e.target.value)
+                                }
+                                placeholder="Label (Work, Personal)"
+                                className="min-w-0 rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                            />
+                            <input
+                                aria-label={`Email ${index + 1} address`}
+                                type="email"
+                                value={email.emailAddress}
+                                onChange={(e) =>
+                                    handleEmailChange(index, 'emailAddress', e.target.value)
+                                }
+                                placeholder="Email address"
+                                className="min-w-0 rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                            />
+                            <button
+                                type="button"
+                                aria-label={`Remove email ${index + 1}`}
+                                onClick={() =>
+                                    setEmails((prev) =>
+                                        prev.filter((_, i) => i !== index)
+                                    )
+                                }
+                                className="flex items-center justify-center rounded-xl px-3 text-red-500 hover:bg-red-50"
+                            >
+                                <Trash2 size={18} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="mt-8 border-t border-slate-100 pt-6">
+                    <div className="mb-4 flex items-center justify-between">
+                        <h3 className="text-base font-bold text-slate-900">
+                            Phone Numbers
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={() => setPhones((prev) => [
+                                ...prev,
+                                { label: 'Mobile', phoneNumber: '' },
+                            ])}
+                            className="flex items-center gap-1 text-sm font-semibold text-blue-600"
+                        >
+                            <Plus size={16} /> Add Phone
+                        </button>
+                    </div>
+
+                    {phones.map((phone, index) => (
+                        <div
+                            key={phone.id ?? `new-phone-${index}`}
+                            className="mb-4 grid gap-3 sm:grid-cols-[1fr_2fr_auto]"
+                        >
+                            <input
+                                aria-label={`Phone ${index + 1} label`}
+                                value={phone.label}
+                                onChange={(e) =>
+                                    handlePhoneChange(index, 'label', e.target.value)
+                                }
+                                placeholder="Label (Mobile, Home)"
+                                className="min-w-0 rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                            />
+                            <input
+                                aria-label={`Phone ${index + 1} number`}
+                                value={phone.phoneNumber}
+                                onChange={(e) =>
+                                    handlePhoneChange(index, 'phoneNumber', e.target.value)
+                                }
+                                placeholder="Phone number"
+                                className="min-w-0 rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                            />
+                            <button
+                                type="button"
+                                aria-label={`Remove phone ${index + 1}`}
+                                onClick={() =>
+                                    setPhones((prev) =>
+                                        prev.filter((_, i) => i !== index)
+                                    )
+                                }
+                                className="flex items-center justify-center rounded-xl px-3 text-red-500 hover:bg-red-50"
+                            >
+                                <Trash2 size={18} />
+                            </button>
                         </div>
                     ))}
                 </div>
@@ -209,7 +349,7 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                     <button
                         type="button"
                         onClick={() => navigate('/contacts')}
-                        className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                        className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                     >
                         Cancel
                     </button>
@@ -217,7 +357,7 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {isSubmitting ? 'Updating...' : 'Save Changes'}
                     </button>

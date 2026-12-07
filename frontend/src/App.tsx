@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Plus,
   Download,
@@ -45,6 +45,8 @@ function App() {
   const [search, setSearch] = useState('')
   const [contacts, setContacts] = useState<Contact[]>([])
   const [totalContacts, setTotalContacts] = useState(0)
+  const [currentPage, setCurrentPage] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
   const [mobileMenu, setMobileMenu] = useState(false)
   const token = localStorage.getItem('token')
 
@@ -54,17 +56,27 @@ function App() {
     () => localStorage.getItem('theme') === 'dark'
   )
   useEffect(() => {
+    setCurrentPage(0)
+  }, [search])
+
+  useEffect(() => {
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light')
   }, [isDarkMode])
 
   useEffect(() => {
+    let isCancelled = false
+
     const fetchContacts = async () => {
       try {
         const keyword = search.trim()
 
         const response = keyword
-          ? await searchContacts(keyword)
-          : await getContacts()
+          ? await searchContacts(keyword, currentPage, 10)
+          : await getContacts(currentPage, 10)
+
+        if (isCancelled) return
+
+        setTotalPages(response.totalPages)
 
         if (!keyword) {
           setTotalContacts(response.totalElements)
@@ -88,22 +100,20 @@ function App() {
 
         setContacts(formattedContacts)
       } catch (error) {
-        console.error('Failed to fetch contacts:', error)
+        if (!isCancelled) {
+          console.error('Failed to fetch contacts:', error)
+        }
       }
     }
 
     fetchContacts()
-  }, [search, refreshContacts, token])
 
-  const filteredContacts = useMemo(
-    () =>
-      contacts.filter((contact) =>
-        `${contact.name} ${contact.email} ${contact.company}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-      ),
-    [contacts, search],
-  )
+    return () => {
+      isCancelled = true
+    }
+  }, [search, currentPage, refreshContacts, token])
+
+  const filteredContacts = contacts
 
   if (!token) {
     return (
@@ -111,8 +121,6 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route path="/register" element={<Navigate to="/" replace />} />
       </Routes>
     )
   }
@@ -123,6 +131,7 @@ function App() {
         <Sidebar
           mobileMenu={mobileMenu}
           setMobileMenu={setMobileMenu}
+          totalContacts={totalContacts}
         />
 
         {/* Main content */}
@@ -181,18 +190,14 @@ function App() {
                     <div className="mt-8">
                       <DashboardStats
                         totalContacts={totalContacts}
-                        activeContacts={1893}
-                        newContacts={128}
-                        inactiveContacts={557}
                       />
                     </div>
 
                     {/* Analytics */}
                     <div className="mt-6 grid gap-5 xl:grid-cols-[1.65fr_1fr]">
-                      <ContactGrowthChart />
-                      <ContactActivity />
+                      <ContactGrowthChart totalContacts={totalContacts} />
+                      <ContactActivity totalContacts={totalContacts} />
                     </div>
-
                     {/* Contacts table */}
                     <RecentContacts
                       search={search}
@@ -202,6 +207,9 @@ function App() {
                       onContactDeleted={() =>
                         setRefreshContacts((prev) => prev + 1)
                       }
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={setCurrentPage}
                     />
 
                     <footer className="mt-8 flex flex-col justify-between gap-2 pb-4 text-[11px] text-slate-400 sm:flex-row">
@@ -227,6 +235,9 @@ function App() {
                     onContactDeleted={() =>
                       setRefreshContacts((prev) => prev + 1)
                     }
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
                   />
                 }
               />

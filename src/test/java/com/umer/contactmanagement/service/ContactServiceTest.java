@@ -34,321 +34,337 @@ import java.util.Optional;
 @ExtendWith(MockitoExtension.class)
 class ContactServiceTest {
 
-    @Mock
-    private ContactRepository contactRepository;
+        @Mock
+        private ContactRepository contactRepository;
 
-    @Mock
-    private ContactEmailRepository contactEmailRepository;
+        @Mock
+        private ContactEmailRepository contactEmailRepository;
 
-    @Mock
-    private ContactPhoneRepository contactPhoneRepository;
+        @Mock
+        private ContactPhoneRepository contactPhoneRepository;
 
-    @Mock
-    private UserRepository userRepository;
+        @Mock
+        private UserRepository userRepository;
 
-    @InjectMocks
-    private ContactService contactService;
+        @InjectMocks
+        private ContactService contactService;
 
-    @Test
-    void createContactSuccessfully() {
+        @Test
+        void createContactSuccessfully() {
 
-        Long userId = 1L;
+                Long userId = 1L;
 
-        User user = new User();
-        user.setId(userId);
+                User user = new User();
+                user.setId(userId);
 
-        CreateContactRequest request = new CreateContactRequest();
-        request.setFirstName("Ali");
-        request.setLastName("Khan");
-        request.setTitle("Software Engineer");
-        request.setEmails(List.of());
-        request.setPhones(List.of());
+                CreateContactRequest request = new CreateContactRequest();
+                request.setFirstName("Ali");
+                request.setLastName("Khan");
+                request.setTitle("Software Engineer");
+                request.setEmails(List.of());
+                request.setPhones(List.of());
 
-        when(userRepository.findById(userId))
-                .thenReturn(Optional.of(user));
+                when(userRepository.findById(userId))
+                                .thenReturn(Optional.of(user));
 
-        when(contactRepository.save(any(Contact.class)))
-                .thenAnswer(invocation -> {
-                    Contact contact = invocation.getArgument(0);
-                    contact.setId(10L);
-                    return contact;
-                });
+                when(contactRepository.save(any(Contact.class)))
+                                .thenAnswer(invocation -> {
+                                        Contact contact = invocation.getArgument(0);
+                                        contact.setId(10L);
+                                        return contact;
+                                });
 
-        when(contactEmailRepository.findAllByContact_Id(10L))
-                .thenReturn(List.of());
+                when(contactEmailRepository.findAllByContact_Id(10L))
+                                .thenReturn(List.of());
 
-        when(contactPhoneRepository.findAllByContact_Id(10L))
-                .thenReturn(List.of());
+                when(contactPhoneRepository.findAllByContact_Id(10L))
+                                .thenReturn(List.of());
 
-        ContactResponse response = contactService.createContact(userId, request);
+                ContactResponse response = contactService.createContact(userId, request);
 
-        assertNotNull(response);
-        assertEquals(10L, response.getId());
-        assertEquals("Ali", response.getFirstName());
-        assertEquals("Khan", response.getLastName());
-        assertEquals("Software Engineer", response.getTitle());
+                assertNotNull(response);
+                assertEquals(10L, response.getId());
+                assertEquals("Ali", response.getFirstName());
+                assertEquals("Khan", response.getLastName());
+                assertEquals("Software Engineer", response.getTitle());
 
-        verify(contactRepository).save(any(Contact.class));
-    }
+                verify(contactRepository).save(any(Contact.class));
+        }
 
-    @Test
-    void createContactWithNonExistingUser() {
+        @Test
+        void createContactWithNonExistingUser() {
 
-        Long userId = 99L;
+                Long userId = 99L;
 
-        CreateContactRequest request = new CreateContactRequest();
-        request.setFirstName("Ali");
-        request.setLastName("Khan");
-        request.setTitle("Software Engineer");
-        request.setEmails(List.of());
-        request.setPhones(List.of());
+                CreateContactRequest request = new CreateContactRequest();
+                request.setFirstName("Ali");
+                request.setLastName("Khan");
+                request.setTitle("Software Engineer");
+                request.setEmails(List.of());
+                request.setPhones(List.of());
 
-        when(userRepository.findById(userId))
-                .thenReturn(Optional.empty());
+                when(userRepository.findById(userId))
+                                .thenReturn(Optional.empty());
 
-        assertThrows(
-                ResourceNotFoundException.class,
-                () -> contactService.createContact(userId, request));
+                assertThrows(
+                                ResourceNotFoundException.class,
+                                () -> contactService.createContact(userId, request));
 
-        verify(contactRepository, never()).save(any(Contact.class));
-    }
+                verify(contactRepository, never()).save(any(Contact.class));
+        }
 
-    @Test
-    void getContactsSuccessfully() {
+        @Test
+        void getContactsSuccessfully() {
 
-        Long userId = 1L;
+                Long userId = 1L;
 
-        Contact contact = new Contact();
-        contact.setId(10L);
-        contact.setFirstName("Ali");
-        contact.setLastName("Khan");
-        contact.setTitle("Software Engineer");
+                Contact contact = new Contact();
+                contact.setId(10L);
+                contact.setFirstName("Ali");
+                contact.setLastName("Khan");
+                contact.setTitle("Software Engineer");
 
-        Pageable pageable = PageRequest.of(
-                0,
-                10,
-                Sort.by("firstName").ascending());
-        Page<Contact> contactPage = new PageImpl<>(List.of(contact), pageable, 1);
+                Pageable pageable = PageRequest.of(
+                                0,
+                                10,
+                                Sort.by("firstName").ascending());
 
-        when(contactRepository.findAllByUser_Id(userId, pageable))
-                .thenReturn(contactPage);
+                Page<Contact> contactPage = new PageImpl<>(
+                                List.of(contact), pageable, 1);
 
-        when(contactEmailRepository.findAllByContact_Id(10L))
-                .thenReturn(List.of());
+                when(contactRepository.findAllByUser_Id(userId, pageable))
+                                .thenReturn(contactPage);
 
-        when(contactPhoneRepository.findAllByContact_Id(10L))
-                .thenReturn(List.of());
+                when(contactEmailRepository.findAllByContact_IdIn(List.of(10L)))
+                                .thenReturn(List.of());
 
-        ContactPageResponse response = contactService.getContacts(userId, 0, 10);
+                when(contactPhoneRepository.findAllByContact_IdIn(List.of(10L)))
+                                .thenReturn(List.of());
 
-        assertNotNull(response);
-        assertEquals(1, response.getTotalElements());
-        assertEquals(1, response.getContent().size());
-        assertEquals("Ali", response.getContent().get(0).getFirstName());
-        assertEquals("Khan", response.getContent().get(0).getLastName());
+                ContactPageResponse response = contactService.getContacts(userId, 0, 10);
 
-        verify(contactRepository).findAllByUser_Id(userId, pageable);
-    }
+                assertNotNull(response);
+                assertEquals(1, response.getTotalElements());
+                assertEquals(1, response.getContent().size());
+                assertEquals("Ali", response.getContent().get(0).getFirstName());
+                assertEquals("Khan", response.getContent().get(0).getLastName());
 
-    @Test
-    void getContactByIdSuccessfully() {
+                verify(contactRepository).findAllByUser_Id(userId, pageable);
 
-        Long userId = 1L;
-        Long contactId = 10L;
+                verify(contactEmailRepository)
+                                .findAllByContact_IdIn(List.of(10L));
 
-        Contact contact = new Contact();
-        contact.setId(contactId);
-        contact.setFirstName("Ali");
-        contact.setLastName("Khan");
-        contact.setTitle("Software Engineer");
+                verify(contactPhoneRepository)
+                                .findAllByContact_IdIn(List.of(10L));
+        }
 
-        when(contactRepository.findByIdAndUser_Id(contactId, userId))
-                .thenReturn(Optional.of(contact));
+        @Test
+        void getContactByIdSuccessfully() {
 
-        when(contactEmailRepository.findAllByContact_Id(contactId))
-                .thenReturn(List.of());
+                Long userId = 1L;
+                Long contactId = 10L;
 
-        when(contactPhoneRepository.findAllByContact_Id(contactId))
-                .thenReturn(List.of());
+                Contact contact = new Contact();
+                contact.setId(contactId);
+                contact.setFirstName("Ali");
+                contact.setLastName("Khan");
+                contact.setTitle("Software Engineer");
 
-        ContactResponse response = contactService.getContactById(contactId, userId);
+                when(contactRepository.findByIdAndUser_Id(contactId, userId))
+                                .thenReturn(Optional.of(contact));
 
-        assertNotNull(response);
-        assertEquals(contactId, response.getId());
-        assertEquals("Ali", response.getFirstName());
-        assertEquals("Khan", response.getLastName());
-        assertEquals("Software Engineer", response.getTitle());
+                when(contactEmailRepository.findAllByContact_Id(contactId))
+                                .thenReturn(List.of());
 
-        verify(contactRepository).findByIdAndUser_Id(contactId, userId);
-    }
+                when(contactPhoneRepository.findAllByContact_Id(contactId))
+                                .thenReturn(List.of());
 
-    @Test
-    void getContactByIdWithNonExistingContact() {
+                ContactResponse response = contactService.getContactById(contactId, userId);
 
-        Long userId = 1L;
-        Long contactId = 99L;
+                assertNotNull(response);
+                assertEquals(contactId, response.getId());
+                assertEquals("Ali", response.getFirstName());
+                assertEquals("Khan", response.getLastName());
+                assertEquals("Software Engineer", response.getTitle());
 
-        when(contactRepository.findByIdAndUser_Id(contactId, userId))
-                .thenReturn(Optional.empty());
+                verify(contactRepository).findByIdAndUser_Id(contactId, userId);
+        }
 
-        assertThrows(
-                ResourceNotFoundException.class,
-                () -> contactService.getContactById(contactId, userId));
+        @Test
+        void getContactByIdWithNonExistingContact() {
 
-        verify(contactRepository).findByIdAndUser_Id(contactId, userId);
+                Long userId = 1L;
+                Long contactId = 99L;
 
-        verify(contactEmailRepository, never())
-                .findAllByContact_Id(contactId);
+                when(contactRepository.findByIdAndUser_Id(contactId, userId))
+                                .thenReturn(Optional.empty());
 
-        verify(contactPhoneRepository, never())
-                .findAllByContact_Id(contactId);
-    }
+                assertThrows(
+                                ResourceNotFoundException.class,
+                                () -> contactService.getContactById(contactId, userId));
 
-    @Test
-    void updateContactSuccessfully() {
+                verify(contactRepository).findByIdAndUser_Id(contactId, userId);
 
-        Long userId = 1L;
-        Long contactId = 10L;
+                verify(contactEmailRepository, never())
+                                .findAllByContact_Id(contactId);
 
-        Contact contact = new Contact();
-        contact.setId(contactId);
-        contact.setFirstName("Ali");
-        contact.setLastName("Khan");
-        contact.setTitle("Developer");
+                verify(contactPhoneRepository, never())
+                                .findAllByContact_Id(contactId);
+        }
 
-        UpdateContactRequest request = new UpdateContactRequest();
-        request.setFirstName("Ali");
-        request.setLastName("Ahmed");
-        request.setTitle("Senior Software Engineer");
-        request.setEmails(List.of());
-        request.setPhones(List.of());
+        @Test
+        void updateContactSuccessfully() {
 
-        when(contactRepository.findByIdAndUser_Id(contactId, userId))
-                .thenReturn(Optional.of(contact));
+                Long userId = 1L;
+                Long contactId = 10L;
 
-        when(contactRepository.save(any(Contact.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                Contact contact = new Contact();
+                contact.setId(contactId);
+                contact.setFirstName("Ali");
+                contact.setLastName("Khan");
+                contact.setTitle("Developer");
 
-        when(contactEmailRepository.findAllByContact_Id(contactId))
-                .thenReturn(List.of());
+                UpdateContactRequest request = new UpdateContactRequest();
+                request.setFirstName("Ali");
+                request.setLastName("Ahmed");
+                request.setTitle("Senior Software Engineer");
+                request.setEmails(List.of());
+                request.setPhones(List.of());
 
-        when(contactPhoneRepository.findAllByContact_Id(contactId))
-                .thenReturn(List.of());
+                when(contactRepository.findByIdAndUser_Id(contactId, userId))
+                                .thenReturn(Optional.of(contact));
 
-        ContactResponse response = contactService.updateContact(contactId, userId, request);
+                when(contactRepository.save(any(Contact.class)))
+                                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertNotNull(response);
-        assertEquals(contactId, response.getId());
-        assertEquals("Ali", response.getFirstName());
-        assertEquals("Ahmed", response.getLastName());
-        assertEquals("Senior Software Engineer", response.getTitle());
+                when(contactEmailRepository.findAllByContact_Id(contactId))
+                                .thenReturn(List.of());
 
-        verify(contactRepository).save(contact);
-    }
+                when(contactPhoneRepository.findAllByContact_Id(contactId))
+                                .thenReturn(List.of());
 
-    @Test
-    void updateContactWithNonExistingContact() {
+                ContactResponse response = contactService.updateContact(contactId, userId, request);
 
-        Long userId = 1L;
-        Long contactId = 99L;
+                assertNotNull(response);
+                assertEquals(contactId, response.getId());
+                assertEquals("Ali", response.getFirstName());
+                assertEquals("Ahmed", response.getLastName());
+                assertEquals("Senior Software Engineer", response.getTitle());
 
-        UpdateContactRequest request = new UpdateContactRequest();
-        request.setFirstName("Ali");
-        request.setLastName("Ahmed");
-        request.setTitle("Software Engineer");
-        request.setEmails(List.of());
-        request.setPhones(List.of());
+                verify(contactRepository).save(contact);
+        }
 
-        when(contactRepository.findByIdAndUser_Id(contactId, userId))
-                .thenReturn(Optional.empty());
+        @Test
+        void updateContactWithNonExistingContact() {
 
-        assertThrows(
-                ResourceNotFoundException.class,
-                () -> contactService.updateContact(contactId, userId, request));
+                Long userId = 1L;
+                Long contactId = 99L;
 
-        verify(contactRepository, never()).save(any(Contact.class));
-    }
+                UpdateContactRequest request = new UpdateContactRequest();
+                request.setFirstName("Ali");
+                request.setLastName("Ahmed");
+                request.setTitle("Software Engineer");
+                request.setEmails(List.of());
+                request.setPhones(List.of());
 
-    @Test
-    void deleteContactSuccessfully() {
+                when(contactRepository.findByIdAndUser_Id(contactId, userId))
+                                .thenReturn(Optional.empty());
 
-        Long userId = 1L;
-        Long contactId = 10L;
+                assertThrows(
+                                ResourceNotFoundException.class,
+                                () -> contactService.updateContact(contactId, userId, request));
 
-        Contact contact = new Contact();
-        contact.setId(contactId);
-        contact.setFirstName("Ali");
-        contact.setLastName("Khan");
+                verify(contactRepository, never()).save(any(Contact.class));
+        }
 
-        when(contactRepository.findByIdAndUser_Id(contactId, userId))
-                .thenReturn(Optional.of(contact));
+        @Test
+        void deleteContactSuccessfully() {
 
-        contactService.deleteContact(contactId, userId);
+                Long userId = 1L;
+                Long contactId = 10L;
 
-        verify(contactEmailRepository).deleteAllByContact_Id(contactId);
+                Contact contact = new Contact();
+                contact.setId(contactId);
+                contact.setFirstName("Ali");
+                contact.setLastName("Khan");
 
-        verify(contactPhoneRepository).deleteAllByContact_Id(contactId);
+                when(contactRepository.findByIdAndUser_Id(contactId, userId))
+                                .thenReturn(Optional.of(contact));
 
-        verify(contactRepository).delete(contact);
-    }
+                contactService.deleteContact(contactId, userId);
 
-    @Test
-    void deleteContactWithNonExistingContact() {
+                verify(contactEmailRepository).deleteAllByContact_Id(contactId);
 
-        Long userId = 1L;
-        Long contactId = 99L;
+                verify(contactPhoneRepository).deleteAllByContact_Id(contactId);
 
-        when(contactRepository.findByIdAndUser_Id(contactId, userId))
-                .thenReturn(Optional.empty());
+                verify(contactRepository).delete(contact);
+        }
 
-        assertThrows(
-                ResourceNotFoundException.class,
-                () -> contactService.deleteContact(contactId, userId));
+        @Test
+        void deleteContactWithNonExistingContact() {
 
-        verify(contactRepository, never()).delete(any(Contact.class));
+                Long userId = 1L;
+                Long contactId = 99L;
 
-        verify(contactEmailRepository, never())
-                .deleteAllByContact_Id(contactId);
+                when(contactRepository.findByIdAndUser_Id(contactId, userId))
+                                .thenReturn(Optional.empty());
 
-        verify(contactPhoneRepository, never())
-                .deleteAllByContact_Id(contactId);
-    }
+                assertThrows(
+                                ResourceNotFoundException.class,
+                                () -> contactService.deleteContact(contactId, userId));
 
-    @Test
-    void searchContactsSuccessfully() {
+                verify(contactRepository, never()).delete(any(Contact.class));
 
-        Long userId = 1L;
-        String keyword = "Ali";
+                verify(contactEmailRepository, never())
+                                .deleteAllByContact_Id(contactId);
 
-        Contact contact = new Contact();
-        contact.setId(10L);
-        contact.setFirstName("Ali");
-        contact.setLastName("Khan");
-        contact.setTitle("Software Engineer");
+                verify(contactPhoneRepository, never())
+                                .deleteAllByContact_Id(contactId);
+        }
 
-        Pageable pageable = PageRequest.of(
-                0,
-                10,
-                Sort.by("firstName").ascending());
+        @Test
+        void searchContactsSuccessfully() {
 
-        Page<Contact> contactPage = new PageImpl<>(List.of(contact), pageable, 1);
+                Long userId = 1L;
+                String keyword = "Ali";
 
-        when(contactRepository.searchByUserId(userId, keyword, pageable))
-                .thenReturn(contactPage);
+                Contact contact = new Contact();
+                contact.setId(10L);
+                contact.setFirstName("Ali");
+                contact.setLastName("Khan");
+                contact.setTitle("Software Engineer");
 
-        when(contactEmailRepository.findAllByContact_Id(10L))
-                .thenReturn(List.of());
+                Pageable pageable = PageRequest.of(
+                                0,
+                                10,
+                                Sort.by("firstName").ascending());
 
-        when(contactPhoneRepository.findAllByContact_Id(10L))
-                .thenReturn(List.of());
+                Page<Contact> contactPage = new PageImpl<>(
+                                List.of(contact), pageable, 1);
 
-        ContactPageResponse response = contactService.searchContacts(userId, keyword, 0, 10);
+                when(contactRepository.searchByUserId(userId, keyword, pageable))
+                                .thenReturn(contactPage);
 
-        assertNotNull(response);
-        assertEquals(1, response.getTotalElements());
-        assertEquals(1, response.getContent().size());
-        assertEquals("Ali", response.getContent().get(0).getFirstName());
+                when(contactEmailRepository.findAllByContact_IdIn(List.of(10L)))
+                                .thenReturn(List.of());
 
-        verify(contactRepository).searchByUserId(userId, keyword, pageable);
-    }
+                when(contactPhoneRepository.findAllByContact_IdIn(List.of(10L)))
+                                .thenReturn(List.of());
+
+                ContactPageResponse response = contactService.searchContacts(userId, keyword, 0, 10);
+
+                assertNotNull(response);
+                assertEquals(1, response.getTotalElements());
+                assertEquals(1, response.getContent().size());
+                assertEquals("Ali", response.getContent().get(0).getFirstName());
+
+                verify(contactRepository)
+                                .searchByUserId(userId, keyword, pageable);
+
+                verify(contactEmailRepository)
+                                .findAllByContact_IdIn(List.of(10L));
+
+                verify(contactPhoneRepository)
+                                .findAllByContact_IdIn(List.of(10L));
+        }
 }

@@ -15,6 +15,8 @@ public class ContactEmailRequest {
     @Size(max = 255, message = "Email address cannot exceed 255 characters")
     private String emailAddress;
 
+    private Long id;
+
     public ContactEmailRequest() {
     }
 
@@ -32,5 +34,13 @@ public class ContactEmailRequest {
 
     public void setEmailAddress(String emailAddress) {
         this.emailAddress = emailAddress;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 }

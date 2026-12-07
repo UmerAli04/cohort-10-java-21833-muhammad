@@ -4,6 +4,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import com.umer.contactmanagement.validation.MaxUtf8Bytes;
+import com.umer.contactmanagement.validation.ValidLoginIdentifier;
+
+@ValidLoginIdentifier
 public class RegisterRequest {
 
     @NotBlank(message = "Full name is required")
@@ -19,7 +23,8 @@ public class RegisterRequest {
     private String identifierType;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 8, max = 100, message = "Password must be between 8 and 100 characters")
+    @Size(min = 8, message = "Password must contain at least 8 characters")
+    @MaxUtf8Bytes(value = 72, message = "Password cannot exceed 72 UTF-8 bytes")
     private String password;
 
     public RegisterRequest() {

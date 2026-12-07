@@ -53,12 +53,12 @@ export default function RegisterPage() {
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                        <label htmlFor="fullName" className="mb-2 block text-sm font-medium text-slate-700">
                             Full Name
                         </label>
                         <input
-                            type="text"
-                            value={fullName}
+                            id="fullName"
+                            name="fullName"
                             onChange={(e) => setFullName(e.target.value)}
                             placeholder="Enter your full name"
                             required
@@ -67,10 +67,12 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                        <label htmlFor="identifierType" className="mb-2 block text-sm font-medium text-slate-700">
                             Account Type
                         </label>
                         <select
+                            id="identifierType"
+                            name="identifierType"
                             value={identifierType}
                             onChange={(e) => setIdentifierType(e.target.value as 'EMAIL' | 'PHONE')}
                             className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
@@ -81,10 +83,12 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                        <label htmlFor="loginIdentifier" className="mb-2 block text-sm font-medium text-slate-700">
                             {identifierType === 'EMAIL' ? 'Email Address' : 'Phone Number'}
                         </label>
                         <input
+                            id="loginIdentifier"
+                            name="loginIdentifier"
                             type={identifierType === 'EMAIL' ? 'email' : 'tel'}
                             value={loginIdentifier}
                             onChange={(e) => setLoginIdentifier(e.target.value)}
@@ -95,10 +99,12 @@ export default function RegisterPage() {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                        <label htmlFor="password" className="mb-2 block text-sm font-medium text-slate-700">
                             Password
                         </label>
                         <input
+                            id="password"
+                            name="password"
                             type="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}

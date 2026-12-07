@@ -46,10 +46,14 @@ export default function LoginPage() {
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                        <label
+                            htmlFor="loginIdentifier"
+                            className="mb-2 block text-sm font-medium text-slate-700"
+                        >
                             Email or Phone Number
                         </label>
                         <input
+                            id="loginIdentifier"
                             type="text"
                             value={loginIdentifier}
                             onChange={(e) => setLoginIdentifier(e.target.value)}
@@ -60,10 +64,14 @@ export default function LoginPage() {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-slate-700">
+                        <label
+                            htmlFor="password"
+                            className="mb-2 block text-sm font-medium text-slate-700"
+                        >
                             Password
                         </label>
                         <input
+                            id="password"
                             type="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}

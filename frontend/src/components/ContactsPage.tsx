@@ -18,6 +18,9 @@ interface ContactsPageProps {
     setSearch: (value: string) => void
     filteredContacts: Contact[]
     totalContacts: number
+    currentPage: number
+    totalPages: number
+    onPageChange: (page: number) => void
     onContactDeleted: () => void
 }
 
@@ -27,6 +30,9 @@ function ContactsPage({
     filteredContacts,
     totalContacts,
     onContactDeleted,
+    currentPage,
+    totalPages,
+    onPageChange,
 }: ContactsPageProps) {
     return (
         <div>
@@ -48,6 +54,9 @@ function ContactsPage({
                     filteredContacts={filteredContacts}
                     totalContacts={totalContacts}
                     onContactDeleted={onContactDeleted}
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={onPageChange}
                 />
             </div>
         </div>
