@@ -98,6 +98,7 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                 i === index ? { ...email, [field]: value } : email
             )
         )
+        setErrorMessage('')
     }
 
     const handlePhoneChange = (
@@ -110,6 +111,7 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                 i === index ? { ...phone, [field]: value } : phone
             )
         )
+        setErrorMessage('')
     }
 
 
@@ -252,10 +254,13 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                         </h3>
                         <button
                             type="button"
-                            onClick={() => setEmails((prev) => [
-                                ...prev,
-                                { label: 'Work', emailAddress: '' },
-                            ])}
+                            onClick={() => {
+                                setEmails((prev) => [
+                                    ...prev,
+                                    { label: 'Work', emailAddress: '' },
+                                ])
+                                setErrorMessage('')
+                            }}
                             className="flex items-center gap-1 text-sm font-semibold text-blue-600"
                         >
                             <Plus size={16} /> Add Email
@@ -289,11 +294,12 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                             <button
                                 type="button"
                                 aria-label={`Remove email ${index + 1}`}
-                                onClick={() =>
+                                onClick={() => {
                                     setEmails((prev) =>
                                         prev.filter((_, i) => i !== index)
                                     )
-                                }
+                                    setErrorMessage('')
+                                }}
                                 className="flex items-center justify-center rounded-xl px-3 text-red-500 hover:bg-red-50"
                             >
                                 <Trash2 size={18} />
@@ -309,10 +315,13 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                         </h3>
                         <button
                             type="button"
-                            onClick={() => setPhones((prev) => [
-                                ...prev,
-                                { label: 'Mobile', phoneNumber: '' },
-                            ])}
+                            onClick={() => {
+                                setPhones((prev) => [
+                                    ...prev,
+                                    { label: 'Mobile', phoneNumber: '' },
+                                ])
+                                setErrorMessage('')
+                            }}
                             className="flex items-center gap-1 text-sm font-semibold text-blue-600"
                         >
                             <Plus size={16} /> Add Phone
@@ -345,11 +354,12 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                             <button
                                 type="button"
                                 aria-label={`Remove phone ${index + 1}`}
-                                onClick={() =>
+                                onClick={() => {
                                     setPhones((prev) =>
                                         prev.filter((_, i) => i !== index)
                                     )
-                                }
+                                    setErrorMessage('')
+                                }}
                                 className="flex items-center justify-center rounded-xl px-3 text-red-500 hover:bg-red-50"
                             >
                                 <Trash2 size={18} />

@@ -97,6 +97,11 @@ function App() {
         }
 
         if (currentPage >= response.totalPages) {
+          lastSuccessfulPage.current = Math.min(
+            lastSuccessfulPage.current,
+            response.totalPages - 1
+          )
+
           setCurrentPage(response.totalPages - 1)
           return
         }
