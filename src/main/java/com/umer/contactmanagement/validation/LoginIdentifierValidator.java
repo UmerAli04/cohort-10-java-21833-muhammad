@@ -8,7 +8,7 @@ import jakarta.validation.ConstraintValidatorContext;
 public class LoginIdentifierValidator
         implements ConstraintValidator<ValidLoginIdentifier, RegisterRequest> {
 
-    private static final String EMAIL_REGEX = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+    private static final String EMAIL_REGEX = "^[A-Za-z0-9._%'+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
 
     private static final String PHONE_REGEX = "^\\+?[1-9]\\d{6,14}$";
 

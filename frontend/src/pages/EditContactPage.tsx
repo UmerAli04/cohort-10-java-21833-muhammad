@@ -112,11 +112,38 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
         )
     }
 
+
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         if (!id) return
 
         setErrorMessage('')
+
+        const hasIncompleteEmail = emails.some(
+            (email) => !email.label.trim() || !email.emailAddress.trim()
+        )
+
+        const hasIncompletePhone = phones.some(
+            (phone) => !phone.label.trim() || !phone.phoneNumber.trim()
+        )
+
+        if (hasIncompleteEmail || hasIncompletePhone) {
+            if (hasIncompleteEmail && hasIncompletePhone) {
+                setErrorMessage(
+                    'Please complete or remove all incomplete email and phone entries.'
+                )
+            } else if (hasIncompleteEmail) {
+                setErrorMessage(
+                    'Please complete or remove all incomplete email entries.'
+                )
+            } else {
+                setErrorMessage(
+                    'Please complete or remove all incomplete phone entries.'
+                )
+            }
+            return
+        }
+
         setIsSubmitting(true)
 
         try {
@@ -124,24 +151,16 @@ function EditContactPage({ onContactUpdated }: EditContactPageProps) {
                 firstName: formData.firstName.trim(),
                 lastName: formData.lastName.trim(),
                 title: formData.jobTitle.trim(),
-                emails: emails
-                    .filter((email) =>
-                        email.label.trim() && email.emailAddress.trim()
-                    )
-                    .map((email) => ({
-                        ...email,
-                        label: email.label.trim(),
-                        emailAddress: email.emailAddress.trim(),
-                    })),
-                phones: phones
-                    .filter((phone) =>
-                        phone.label.trim() && phone.phoneNumber.trim()
-                    )
-                    .map((phone) => ({
-                        ...phone,
-                        label: phone.label.trim(),
-                        phoneNumber: phone.phoneNumber.trim(),
-                    })),
+                emails: emails.map((email) => ({
+                    ...email,
+                    label: email.label.trim(),
+                    emailAddress: email.emailAddress.trim(),
+                })),
+                phones: phones.map((phone) => ({
+                    ...phone,
+                    label: phone.label.trim(),
+                    phoneNumber: phone.phoneNumber.trim(),
+                })),
             })
 
             onContactUpdated()

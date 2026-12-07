@@ -46,6 +46,18 @@ class LoginIdentifierValidatorTest {
     }
 
     @Test
+    void validEmailWithApostropheReturnsTrue() {
+        assertTrue(validator.isValid(
+                createRequest("EMAIL", "o'connor@example.com"), context));
+    }
+
+    @Test
+    void malformedEmailWithApostropheReturnsFalse() {
+        assertFalse(validator.isValid(
+                createRequest("EMAIL", "o'connor@"), context));
+    }
+
+    @Test
     void invalidEmailReturnsFalse() {
         assertFalse(validator.isValid(
                 createRequest("EMAIL", "invalid-email"), context));

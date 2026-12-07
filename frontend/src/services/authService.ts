@@ -21,20 +21,58 @@ export interface RegisterRequest {
     password: string
 }
 
-export const getCurrentUser = (): AuthResponse | null => {
-    const storedUser = localStorage.getItem('user')
 
-    if (!storedUser) {
-        return null
+const isAuthResponse = (value: unknown): value is AuthResponse => {
+    if (typeof value !== 'object' || value === null) {
+        return false
     }
 
+    const user = value as Record<string, unknown>
+
+    return (
+        typeof user.token === 'string' &&
+        user.token.trim().length > 0 &&
+        typeof user.userId === 'number' &&
+        Number.isFinite(user.userId) &&
+        typeof user.fullName === 'string' &&
+        user.fullName.trim().length > 0 &&
+        typeof user.loginIdentifier === 'string' &&
+        user.loginIdentifier.trim().length > 0 &&
+        typeof user.identifierType === 'string' &&
+        user.identifierType.trim().length > 0
+    )
+}
+
+const removeStoredUser = (): void => {
     try {
-        return JSON.parse(storedUser) as AuthResponse
-    } catch {
         localStorage.removeItem('user')
+    } catch {
+        // Storage cleanup is best-effort.
+    }
+}
+
+export const getCurrentUser = (): AuthResponse | null => {
+    try {
+        const storedUser = localStorage.getItem('user')
+
+        if (!storedUser) {
+            return null
+        }
+
+        const parsedUser: unknown = JSON.parse(storedUser)
+
+        if (!isAuthResponse(parsedUser)) {
+            removeStoredUser()
+            return null
+        }
+
+        return parsedUser
+    } catch {
+        removeStoredUser()
         return null
     }
 }
+
 
 export const loginUser = async (
     credentials: LoginRequest,

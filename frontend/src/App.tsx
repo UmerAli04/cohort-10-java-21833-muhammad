@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import {
   Plus,
   Download,
@@ -46,6 +46,7 @@ function App() {
   const [contacts, setContacts] = useState<Contact[]>([])
   const [totalContacts, setTotalContacts] = useState(0)
   const [currentPage, setCurrentPage] = useState(0)
+  const lastSuccessfulPage = useRef(0)
   const [totalPages, setTotalPages] = useState(0)
   const [mobileMenu, setMobileMenu] = useState(false)
   const token = localStorage.getItem('token')
@@ -57,6 +58,7 @@ function App() {
   )
   useEffect(() => {
     setCurrentPage(0)
+    lastSuccessfulPage.current = 0
   }, [search])
 
   useEffect(() => {
@@ -82,6 +84,23 @@ function App() {
           setTotalContacts(response.totalElements)
         }
 
+        // Handle page changes after contact deletion.
+        if (response.totalPages === 0) {
+          setContacts([])
+          lastSuccessfulPage.current = 0
+
+          if (currentPage !== 0) {
+            setCurrentPage(0)
+          }
+
+          return
+        }
+
+        if (currentPage >= response.totalPages) {
+          setCurrentPage(response.totalPages - 1)
+          return
+        }
+
         const formattedContacts: Contact[] = response.content.map(
           (contact: BackendContact) => ({
             id: contact.id,
@@ -99,9 +118,15 @@ function App() {
         )
 
         setContacts(formattedContacts)
+        lastSuccessfulPage.current = currentPage
       } catch (error) {
         if (!isCancelled) {
           console.error('Failed to fetch contacts:', error)
+
+          // Restore the last page whose data loaded successfully.
+          if (currentPage !== lastSuccessfulPage.current) {
+            setCurrentPage(lastSuccessfulPage.current)
+          }
         }
       }
     }

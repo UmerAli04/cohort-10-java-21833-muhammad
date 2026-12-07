@@ -29,7 +29,22 @@ export default function RegisterPage() {
             navigate('/')
         } catch (err) {
             if (axios.isAxiosError(err)) {
-                setError(err.response?.data?.message || 'Registration failed. Please try again.')
+                const responseData = err.response?.data
+
+                const identifierError = responseData?.errors?.loginIdentifier
+
+                const firstFieldError =
+                    responseData?.errors &&
+                    Object.values(responseData.errors).find(
+                        (value): value is string => typeof value === 'string'
+                    )
+
+                setError(
+                    (typeof identifierError === 'string' && identifierError) ||
+                    (typeof firstFieldError === 'string' && firstFieldError) ||
+                    responseData?.message ||
+                    'Registration failed. Please check your details and try again.'
+                )
             } else {
                 setError('Something went wrong. Please try again.')
             }
