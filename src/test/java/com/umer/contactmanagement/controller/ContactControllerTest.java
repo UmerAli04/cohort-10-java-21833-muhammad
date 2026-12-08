@@ -34,6 +34,7 @@ import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 @ExtendWith(MockitoExtension.class)
 class ContactControllerTest {
@@ -55,8 +56,12 @@ class ContactControllerTest {
         user.setId(1L);
         user.setFullName("Ali Khan");
 
+        LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+        validator.afterPropertiesSet();
+
         mockMvc = MockMvcBuilders
                 .standaloneSetup(contactController)
+                .setValidator(validator)
                 .setCustomArgumentResolvers(
                         new HandlerMethodArgumentResolver() {
 
@@ -226,5 +231,49 @@ class ContactControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(contactService).deleteContact(10L, 1L);
+    }
+
+    @Test
+    void updateContactRejectsNullEmailEntry() throws Exception {
+
+        String request = """
+                {
+                    "firstName": "Ali",
+                    "lastName": "Khan",
+                    "emails": [null]
+                }
+                """;
+
+        mockMvc.perform(put("/api/contacts/10")
+                .requestAttr(
+                        "org.springframework.security.core.annotation.AuthenticationPrincipal",
+                        user)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(contactService);
+    }
+
+    @Test
+    void updateContactRejectsNullPhoneEntry() throws Exception {
+
+        String request = """
+                {
+                    "firstName": "Ali",
+                    "lastName": "Khan",
+                    "phones": [null]
+                }
+                """;
+
+        mockMvc.perform(put("/api/contacts/10")
+                .requestAttr(
+                        "org.springframework.security.core.annotation.AuthenticationPrincipal",
+                        user)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(contactService);
     }
 }
